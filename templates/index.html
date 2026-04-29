@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Automated Groceries Store (Edge-AI)</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --success: #10b981;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            width: 100%;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .video-section {
+            flex: 2;
+            background: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .video-header {
+            padding: 15px 20px;
+            background: rgba(30, 41, 59, 0.8);
+            border-bottom: 1px solid #334155;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .video-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            background: #000;
+        }
+
+        .sidebar {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            font-size: 1.2rem;
+            color: var(--accent);
+            border-bottom: 1px solid #334155;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        .user-item {
+            background: #334155;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .user-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .user-balance {
+            color: var(--success);
+            font-weight: bold;
+        }
+
+        .cart-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #475569;
+            font-weight: 600;
+        }
+
+        .empty-state {
+            color: var(--text-secondary);
+            text-align: center;
+            font-style: italic;
+            padding: 20px 0;
+        }
+
+        .pulse {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            margin-right: 8px;
+            box-shadow: 0 0 0 rgba(16, 185, 129, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="video-section">
+            <div class="video-header">
+                <div><span class="pulse"></span> Live Store Feed</div>
+                <div style="color: var(--text-secondary); font-size: 0.9rem;">Edge-AI Powered</div>
+            </div>
+            <img src="{{ url_for('video_feed') }}" class="video-feed" alt="Video Feed">
+        </div>
+        
+        <div class="sidebar">
+            <div class="card">
+                <h2>Control Panel</h2>
+                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                    <button id="modeToggleBtn" onclick="toggleMode()" style="flex: 1; padding: 10px; border-radius: 5px; background: var(--accent); color: white; border: none; cursor: pointer; font-weight: bold;">
+                        Switch to SIMULATION
+                    </button>
+                    <button onclick="resetSimulation()" style="flex: 1; padding: 10px; border-radius: 5px; background: #ef4444; color: white; border: none; cursor: pointer; font-weight: bold;">
+                        Reset System
+                    </button>
+                </div>
+                
+                <div style="border-top: 1px solid #334155; padding-top: 15px;">
+                    <h3 style="font-size: 1rem; margin-top: 0; color: var(--text-primary);">Upload Video</h3>
+                    <form id="uploadForm" enctype="multipart/form-data">
+                        <input type="file" id="videoFile" name="video" accept=".mp4,.avi" style="margin-bottom: 10px; width: 100%; color: var(--text-secondary);">
+                        <button type="button" onclick="uploadVideo()" style="width: 100%; padding: 8px; border-radius: 5px; background: #10b981; color: white; border: none; cursor: pointer; font-weight: bold;">
+                            Upload & Play
+                        </button>
+                    </form>
+                    <div id="uploadStatus" style="margin-top: 10px; font-size: 0.8rem;"></div>
+                </div>
+            </div>
+
+            <div id="sidebar-content" style="display: flex; flex-direction: column; gap: 20px;">
+                <!-- Content will be populated by JS -->
+                <div class="card">
+                    <h2>Active Shoppers</h2>
+                    <div class="empty-state">Loading data...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'LIVE';
+        function toggleMode() {
+            const newMode = currentMode === 'LIVE' ? 'SIMULATION' : 'LIVE';
+            fetch('/toggle_mode', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mode: newMode })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    currentMode = data.mode;
+                    document.getElementById('modeToggleBtn').innerText = currentMode === 'LIVE' ? 'Switch to SIMULATION' : 'Switch to LIVE';
+                    document.getElementById('modeToggleBtn').style.background = currentMode === 'LIVE' ? 'var(--accent)' : '#f59e0b';
+                } else {
+                    alert(data.error);
+                }
+            });
+        }
+
+        function resetSimulation() {
+            fetch('/reset', { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert('System reset successfully');
+                }
+            });
+        }
+
+        function uploadVideo() {
+            const fileInput = document.getElementById('videoFile');
+            const file = fileInput.files[0];
+            if (!file) {
+                alert('Please select a video file');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('video', file);
+            
+            const statusDiv = document.getElementById('uploadStatus');
+            statusDiv.innerText = 'Uploading...';
+            statusDiv.style.color = '#94a3b8';
+            
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    statusDiv.innerText = 'Upload successful!';
+                    statusDiv.style.color = '#10b981';
+                    currentMode = 'SIMULATION';
+                    document.getElementById('modeToggleBtn').innerText = 'Switch to LIVE';
+                    document.getElementById('modeToggleBtn').style.background = '#f59e0b';
+                } else {
+                    statusDiv.innerText = 'Error: ' + data.error;
+                    statusDiv.style.color = '#ef4444';
+                }
+            });
+        }
+
+        function updateDashboard() {
+            fetch('/api/store_status')
+                .then(response => response.json())
+                .then(data => {
+                    const sidebar = document.getElementById('sidebar-content');
+                    sidebar.innerHTML = ''; // Clear current
+
+                    if (data.active_users.length === 0) {
+                        sidebar.innerHTML = `
+                            <div class="card">
+                                <h2>Active Shoppers</h2>
+                                <div class="empty-state">No active shoppers in store.</div>
+                            </div>
+                        `;
+                        return;
+                    }
+
+                    data.active_users.forEach(user => {
+                        let cartHtml = '';
+                        if (user.cart_items.length > 0) {
+                            cartHtml = '<ul class="cart-list">';
+                            user.cart_items.forEach(item => {
+                                cartHtml += `<li class="cart-item"><span>${item}</span></li>`;
+                            });
+                            cartHtml += `</ul>
+                                <div class="total-row">
+                                    <span>Cart Value:</span>
+                                    <span>$${user.cart_total.toFixed(2)}</span>
+                                </div>`;
+                        } else {
+                            cartHtml = '<div class="empty-state" style="padding: 10px 0;">Cart is empty</div>';
+                        }
+
+                        const userCard = `
+                            <div class="card">
+                                <div class="user-item">
+                                    <div class="user-header">
+                                        <span class="user-name">${user.name}</span>
+                                        <span class="user-balance">Remaining Balance: $${user.balance.toFixed(2)}</span>
+                                    </div>
+                                    <div style="font-size: 0.8rem; color: #94a3b8; margin-bottom: 10px;">
+                                        Track ID: ${user.track_id}
+                                    </div>
+                                    ${cartHtml}
+                                </div>
+                            </div>
+                        `;
+                        sidebar.innerHTML += userCard;
+                    });
+                })
+                .catch(error => console.error('Error fetching store status:', error));
+        }
+
+        // Update dashboard every 1 second
+        setInterval(updateDashboard, 1000);
+        updateDashboard(); // Initial call
+    </script>
+</body>
+</html>
